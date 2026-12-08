@@ -1,35 +1,44 @@
-# 🛡️ Oltalama (Phishing) Web Sitesi Tespit Sistemi
+# Oltalama (Phishing) Web Sitesi Tespit Uygulaması
 
-Bu proje, web sitelerinin URL (adres) ve sayfa yapısal özelliklerini analiz ederek bir bağlantının **güvenli (`legitimate`)** mi yoksa **oltalama tuzağı (`phishing`)** mı olduğunu makine öğrenmesi ile sınıflandıran uçtan uca bir veri bilimi web uygulamasıdır.
+**Ad Soyad:** zeynep altun
+**Öğrenci Numarası:** 0515230016
 
-🔗 **Canlı Uygulama (Streamlit Cloud):** [https://zeynep-phishing-detector.streamlit.app](https://zeynep-phishing-detector.streamlit.app)
+**Canlı Uygulama:** APP_LINKI
 
----
+## Problem
+Oltalama siteleri, güvenilir hizmetleri taklit ederek kullanıcı
+bilgilerini çalmayı amaçlar. Bu uygulama bir web sayfasını URL ve
+sayfa özelliklerine göre `legitimate` (güvenli) veya `phishing`
+(oltalama) olarak sınıflandırır. Ders projesidir, güvenlik aracı değildir.
 
-## 📊 Veri Seti ve Problem Tanımı
+## Veri Seti
+- **Ad:** Web Page Phishing Detection
+- **Hazırlayanlar:** Abdelhakim Hannousse ve Salima Yahiouche
+- **Kaynak:** https://data.mendeley.com/datasets/c2gw7fy2j4/3
+- **Kaggle kopyası:** https://www.kaggle.com/datasets/shashwatwork/web-page-phishing-detection-dataset
+- **Lisans:** LISANS
+- **Boyut:** 11.430 satır, 89 sütun, dengeli sınıflar
+- **Kullanılan:** 10 tahmin edici değişken, hedef değişken `status`
 
-* **Kaynak:** [Kaggle - Web Page Phishing Detection Dataset (Hannousse & Yahiouche)](https://www.kaggle.com/datasets/shashwatwork/web-page-phishing-detection-dataset)
-* **Kayıt Sayısı:** 11.430 web sayfası (5.715 `legitimate`, 5.715 `phishing` — tamamen dengeli sınıf dağılımı)
-* **Hedef Değişken (`status`):** `legitimate` / `phishing`
-* **Tahmin Edici Değişkenler (10 Öznitelik):** `length_url`, `length_hostname`, `nb_dots`, `nb_hyphens`, `nb_at`, `nb_qm`, `nb_subdomains`, `https_token`, `nb_hyperlinks`, `page_rank`
+## Model
+Random Forest (150 ağaç), tabakalı %80 eğitim / %20 test ayrımı,
+`random_state=42`. Test doğruluğu: %92.83, hata oranı: %7.17.
 
----
-
-## 🗂️ Uygulama Mimarisi (6 Sekme)
-
-1. **Data Overview:** Problem tanımı, veri önizlemesi, özet istatistikler (`describe`), veri tipleri ve sınıf dağılımı.
-2. **Data Visualization:** Etkileşimli **Box Plot**, **Histogram** ve **Scatter Plot** grafikleri ile grafik yorumları.
-3. **Data Pre-processing:** Eksik veri kontrolü, Pearson Korelasyon Isı Haritası ve veri sızıntısız `StandardScaler` karşılaştırması.
-4. **Feature Importance:** Yalnızca eğitim seti (`X_train`) üzerinde eğitilmiş Random Forest öznitelik önem sıralaması.
-5. **Classification Model:** `%80 Train / %20 Test` ayrımı, Scikit-Learn `Pipeline` mimarisi, Karmaşıklık Matrisi (Confusion Matrix), **%92.83 Test Doğruluğu (Accuracy)** ve **%7.17 Hata Oranı (Error Rate)**.
-6. **Make a Prediction:** Kullanıcının canlı bir URL yapıştırıp özellikleri otomatik çıkartabildiği ve anlık olasılık tahmini alabildiği etkileşimli arayüz.
-
----
-
-## ⚙️ Yerel Kurulum ve Çalıştırma
-
+## Yerelde Çalıştırma
 ```bash
-git clone [https://github.com/altunzeynep/phishing-detector.git](https://github.com/altunzeynep/phishing-detector.git)
+git clone https://github.com/altunzeynep/phishing-detector.git
 cd phishing-detector
 pip install -r requirements.txt
 streamlit run app.py
+```
+
+## Kaynakça (References)
+- Streamlit dokümantasyonu: https://docs.streamlit.io
+- scikit-learn dokümantasyonu: https://scikit-learn.org/stable/
+- seaborn dokümantasyonu: https://seaborn.pydata.org
+
+## Yapay Zekâ Kullanım Beyanı (AI Use Statement)
+Claude (Anthropic) aracını projemi incelemek, app.py dosyasını
+düzenlemek (URL'den özellik çıkarma, hatalı girdi kontrolü, grafik ve
+sonuç yorumları) ve bu README'nin taslağını hazırlamak için kullandım.
+Çıktıyı şu şekilde kontrol ettim: KONTROLUNU_YAZ.
