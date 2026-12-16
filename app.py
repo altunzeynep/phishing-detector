@@ -1,6 +1,5 @@
 import streamlit as st
 import pandas as pd
-import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 from urllib.parse import urlparse
@@ -37,12 +36,25 @@ SELECTED_FEATURES = [
     "nb_hyphens",        # Tire (-) işareti sayısı
     "nb_at",             # @ işareti sayısı
     "nb_qm",             # Soru işareti (?) sayısı
-    "nb_subdomains",     # Alt alan adı (subdomain) sayısı
-    "https_token",       # URL içinde yanıltıcı 'https' metni geçip geçmediği (0 veya 1)
+    "nb_subdomains",     # Nokta sayısına dayalı gösterge (1-3)
+    "https_token",       # https:// ile başlıyorsa 0, başlamıyorsa 1
     "nb_hyperlinks",     # Sayfadaki toplam bağlantı (hyperlink) sayısı
-    "page_rank"          # Alan adının Google PageRank popülerlik skoru (0-10)
+    "page_rank"          # Alan adının PageRank popülerlik skoru (0-10)
 ]
 TARGET = "status"
+COLORS = {"legitimate": "#2ecc71", "phishing": "#e74c3c"}
+DESCRIPTIONS = {
+    "length_url": "URL'nin toplam karakter sayısı",
+    "length_hostname": "Alan adının karakter sayısı",
+    "nb_dots": "URL'deki nokta sayısı",
+    "nb_hyphens": "URL'deki tire sayısı",
+    "nb_at": "URL'deki @ sayısı",
+    "nb_qm": "URL'deki soru işareti sayısı",
+    "nb_subdomains": "Nokta sayısına dayalı alt alan adı göstergesi (1-3)",
+    "https_token": "0: URL https:// ile başlıyor, 1: başlamıyor",
+    "nb_hyperlinks": "Sayfadaki toplam bağlantı sayısı",
+    "page_rank": "Alan adının popülerlik skoru (0-10)",
+}
 
 df = raw_df[SELECTED_FEATURES + [TARGET]].copy()
 
@@ -122,8 +134,9 @@ with tab1:
             "filtreleme sistemleri ve son kullanıcılar için şüpheli bağlantıları saniyeler içinde tespit etmeyi amaçlar."
         )
         st.markdown(
-            "**Veri Seti Kaynağı:** [Kaggle - Web Page Phishing Detection Dataset (Hannousse & Yahiouche)]"
-            "(https://www.kaggle.com/datasets/shashwatwork/web-page-phishing-detection-dataset)"
+            "**Veri Seti:** Web Page Phishing Detection (A. Hannousse & S. Yahiouche). "
+            "[Orijinal kaynak (Mendeley Data)](https://data.mendeley.com/datasets/c2gw7fy2j4/3) | "
+            "[Kaggle kopyası](https://www.kaggle.com/datasets/shashwatwork/web-page-phishing-detection-dataset)"
         )
         st.write(
             "**Her Bir Satır Neyi Temsil Eder?** Veri setindeki her bir satır, incelenen tekil bir web sayfasını "
@@ -138,28 +151,33 @@ with tab1:
         st.metric("Toplam Kayıt (Satır)", f"{df.shape[0]:,}")
         st.metric("Kullanılan Sütun Sayısı", f"{df.shape[1]} (10 Özellik + 1 Hedef)")
 
+    st.subheader("Değişken Açıklamaları")
+    st.dataframe(pd.DataFrame({"Değişken": list(DESCRIPTIONS), "Açıklama": list(DESCRIPTIONS.values())}),
+                 hide_index=True, width="stretch")
+
     st.divider()
     st.subheader("Veri Önizlemesi (İlk 10 Satır)")
-    st.dataframe(df.head(10), use_container_width=True)
+    st.dataframe(df.head(10), width="stretch")
 
     col_stat, col_target = st.columns([1.3, 1])
     with col_stat:
         st.subheader("Özet İstatistikler (describe) ve Veri Tipleri")
         summary_df = df.describe().T[["count", "mean", "std", "min", "50%", "max"]]
         summary_df["dtype"] = df[SELECTED_FEATURES].dtypes.astype(str)
-        st.dataframe(summary_df, use_container_width=True)
+        st.dataframe(summary_df, width="stretch")
 
     with col_target:
         st.subheader("Hedef Sınıf Dağılımı (`status`)")
         class_counts = df[TARGET].value_counts()
         fig_target, ax_target = plt.subplots(figsize=(5, 4))
-        sns.barplot(x=class_counts.index, y=class_counts.values, palette=["#2ecc71", "#e74c3c"], ax=ax_target)
+        sns.barplot(x=class_counts.index, y=class_counts.values, hue=class_counts.index, palette=COLORS, legend=False, ax=ax_target)
         ax_target.set_title("Sınıf Dağılımı (Legitimate vs Phishing)")
         ax_target.set_xlabel("Site Durumu")
         ax_target.set_ylabel("Örnek Sayısı")
         for i, v in enumerate(class_counts.values):
             ax_target.text(i, v + 100, str(v), ha="center", fontweight="bold")
         st.pyplot(fig_target)
+        plt.close(fig_target)
         st.caption(
             f"Veri seti tamamen dengelidir: {class_counts.iloc[0]} güvenli (`legitimate`) ve "
             f"{class_counts.iloc[1]} oltalama (`phishing`) örneği içerir."
@@ -173,23 +191,30 @@ with tab2:
     st.write("Aşağıdaki grafiklerden değişkenleri seçerek güvenli ve oltalama siteleri arasındaki yapısal farkları inceleyebilirsiniz.")
 
     st.subheader("A. Sınıflara Göre Kutu Grafiği (Box Plot)")
-    box_feature = st.selectbox("Box Plot için sayısal bir değişken seçin:", SELECTED_FEATURES, index=0, key="box_select")
+    box_feature = st.selectbox("Box Plot için sayısal bir değişken seçin:", SELECTED_FEATURES, index=8, key="box_select")
     col_g1, col_t1 = st.columns([1.5, 1])
     with col_g1:
         fig_box, ax_box = plt.subplots(figsize=(7, 4))
-        sns.boxplot(data=df, x=TARGET, y=box_feature, palette=["#2ecc71", "#e74c3c"], ax=ax_box)
+        sns.boxplot(data=df, x=TARGET, y=box_feature, hue=TARGET, palette=COLORS, legend=False, ax=ax_box)
         ax_box.set_title(f"Site Durumuna Göre '{box_feature}' Dağılımı")
         ax_box.set_xlabel("Hedef Sınıf (status)")
         ax_box.set_ylabel(box_feature)
         st.pyplot(fig_box)
+        plt.close(fig_box)
     with col_t1:
         st.markdown("#### Grafik Yorumu")
+        med = df.groupby(TARGET)[box_feature].median()
+        q1, q3 = df[box_feature].quantile([0.25, 0.75])
+        outlier_pct = ((df[box_feature] < q1 - 1.5 * (q3 - q1)) | (df[box_feature] > q3 + 1.5 * (q3 - q1))).mean() * 100
+        if med["legitimate"] == med["phishing"]:
+            meaning = "Medyanlar aynı olduğu için bu değişken tek başına sınıfları belirgin ayırmıyor olabilir."
+        else:
+            higher = "legitimate" if med["legitimate"] > med["phishing"] else "phishing"
+            meaning = f"Medyan `{higher}` sınıfında daha yüksek; bu fark sınıflandırma için bir sinyal olabilir."
         st.write(
-            f"Bu kutu grafiği, güvenli (`legitimate`) ve oltalama (`phishing`) sitelerinin **`{box_feature}`** "
-            "değişkeni açısından medyan ve çeyrekler açıklığı (IQR) farklarını göstermektedir. "
-            "Özellikle URL uzunluğu ve sayfa popülerliği (`page_rank`) gibi değişkenlerde iki sınıfın medyan "
-            "değerlerinin birbirinden belirgin biçimde ayrıştığı ve aşırı uç değerlerin (outliers) bulunduğu gözlemlenmektedir. "
-            "Bu ayrışma, seçilen özelliğin sınıflandırma modeline güçlü bir ayırt edici sinyal sağlayacağını gösterir."
+            f"Grafik **`{box_feature}`** değişkenini iki sınıf arasında karşılaştırıyor. "
+            f"Medyan güvenli sitelerde **{med['legitimate']:g}**, oltalama sitelerinde **{med['phishing']:g}**. "
+            f"{meaning} IQR kuralına göre kayıtların %{outlier_pct:.1f} kadarı aykırı değer."
         )
 
     st.divider()
@@ -199,19 +224,23 @@ with tab2:
     col_g2, col_t2 = st.columns([1.5, 1])
     with col_g2:
         fig_hist, ax_hist = plt.subplots(figsize=(7, 4))
-        sns.histplot(data=df, x=hist_feature, hue=TARGET, bins=25, kde=True, palette=["#2ecc71", "#e74c3c"], ax=ax_hist)
+        sns.histplot(data=df, x=hist_feature, hue=TARGET, bins=25, palette=COLORS, ax=ax_hist)
         ax_hist.set_title(f"'{hist_feature}' Değişkeninin Sınıflara Göre Histogramı")
         ax_hist.set_xlabel(hist_feature)
         ax_hist.set_ylabel("Frekans")
         st.pyplot(fig_hist)
+        plt.close(fig_hist)
     with col_t2:
         st.markdown("#### Grafik Yorumu")
+        skew = df[hist_feature].skew()
+        shape = "sağa çarpık" if skew > 0.5 else "sola çarpık" if skew < -0.5 else "yaklaşık simetrik"
+        lowest = df[hist_feature].min()
+        low_pct = df[hist_feature].eq(lowest).groupby(df[TARGET]).mean() * 100
         st.write(
-            f"Histogram, **`{hist_feature}`** değerlerinin veri seti genelindeki yoğunluk dağılımını ve çarpıklığını (skewness) "
-            "ortaya koymaktadır. Örneğin `page_rank` değişkeninde oltalama sitelerinin büyük çoğunluğunun 0 puan civarında "
-            "kümelendiği, güvenli sitelerin ise daha yüksek puan aralıklarına yayıldığı görülür. "
-            "Değişkenlerin sağa çarpık (right-skewed) yapısı, aykırı değerlere dayanıklı ağaç tabanlı modellerin veya "
-            "ölçeklendirmenin neden önemli olduğuna işaret eder."
+            f"Histogram **`{hist_feature}`** değerlerinin iki sınıftaki dağılımını gösteriyor. "
+            f"Dağılım {shape} (çarpıklık: {skew:.2f}). "
+            f"En küçük değeri ({lowest:g}) alanların oranı güvenli sitelerde %{low_pct['legitimate']:.1f}, "
+            f"oltalama sitelerinde %{low_pct['phishing']:.1f}; sütunların örtüştüğü bölgelerde bu değişken tek başına yeterli olmaz."
         )
 
     st.divider()
@@ -226,19 +255,22 @@ with tab2:
     col_g3, col_t3 = st.columns([1.5, 1])
     with col_g3:
         fig_sc, ax_sc = plt.subplots(figsize=(7, 4))
-        sns.scatterplot(data=df, x=scatter_x, y=scatter_y, hue=TARGET, alpha=0.6, palette=["#2ecc71", "#e74c3c"], ax=ax_sc)
+        sns.scatterplot(data=df, x=scatter_x, y=scatter_y, hue=TARGET, alpha=0.4, palette=COLORS, ax=ax_sc)
         ax_sc.set_title(f"{scatter_x} vs. {scatter_y} (Sınıfa Göre Renklendirilmiş)")
         ax_sc.set_xlabel(scatter_x)
         ax_sc.set_ylabel(scatter_y)
         st.pyplot(fig_sc)
+        plt.close(fig_sc)
     with col_t3:
         st.markdown("#### Grafik Yorumu")
+        r = df[scatter_x].corr(df[scatter_y])
+        strength = "çok zayıf" if abs(r) < 0.1 else "zayıf" if abs(r) < 0.3 else "orta düzeyde" if abs(r) < 0.7 else "güçlü"
+        direction = "pozitif" if r >= 0 else "negatif"
         st.write(
-            f"Saçılım grafiği, **`{scatter_x}`** ve **`{scatter_y}`** değişkenlerinin birlikte nasıl değiştiğini ve "
-            "iki sınıfın iki boyutlu uzayda nasıl kümelendiğini göstermektedir. Örneğin URL uzunluğu arttıkça alan adı "
-            "uzunluğunun da arttığı pozitif bir ilişki dikkat çekerken, oltalama sitelerinin yüksek uzunluk bölgelerinde "
-            "yoğunlaştığı görülmektedir. İki değişken arasındaki bu doğrusal ilişki, bir sonraki sekmede korelasyon "
-            "analizi yapmamız gerektiğini desteklemektedir."
+            f"Grafik **`{scatter_x}`** ile **`{scatter_y}`** değişkenlerini sınıfa göre renklendirerek gösteriyor. "
+            f"İki değişken arasında {strength}, {direction} bir doğrusal ilişki var (r = {r:.2f}). "
+            "Renklerin üst üste bindiği bölgelerde bu iki değişken sınıfları ayırmaya yetmez; "
+            "model bu yüzden daha fazla özelliği birlikte kullanıyor."
         )
 
 # ==============================================================================
@@ -250,13 +282,15 @@ with tab3:
     # --- TEKNİK 1: EKSİK VERİ KONTROLÜ ---
     st.subheader("1. Eksik Veri Kontrolü (Missing Value Detection)")
     missing_counts = df.isnull().sum()
+    st.dataframe(missing_counts.rename("Eksik değer sayısı").to_frame().T, width="stretch")
     if missing_counts.sum() == 0:
         st.success(
             "**Eksik Veri Durumu:** Veri setindeki tüm sütunlar incelenmiş ve **0 adet eksik değer (NaN)** "
             "bulunmuştur. Bu nedenle herhangi bir ortalama/medyan doldurma (imputation) işlemine gerek kalmamıştır."
         )
+        st.caption(f"Öncesi: {len(df):,} satır. Sonrası: {len(df.dropna()):,} satır (veri değişmedi).")
     else:
-        st.dataframe(missing_counts[missing_counts > 0])
+        st.warning("Eksik değer bulundu; modelden önce doldurulmalıdır.")
 
     st.divider()
 
@@ -269,40 +303,45 @@ with tab3:
         sns.heatmap(corr_matrix, annot=True, fmt=".2f", cmap="coolwarm", center=0, ax=ax_corr)
         ax_corr.set_title("Tahmin Edici Değişkenler Arası Pearson Korelasyon Matrisi")
         st.pyplot(fig_corr)
+        plt.close(fig_corr)
     with col_corr2:
         st.markdown("#### Korelasyon Yorumu")
+        pairs = [(a, b, corr_matrix.loc[a, b]) for i, a in enumerate(SELECTED_FEATURES) for b in SELECTED_FEATURES[i + 1:]]
+        pairs.sort(key=lambda p: abs(p[2]), reverse=True)
         st.write(
-            "Isı haritası incelendiğinde, **`length_url` ile `length_hostname`** arasında ve **`nb_dots` ile `nb_subdomains`** "
-            "arasında pozitif yönlü orta-yüksek korelasyon olduğu görülmektedir (alt alan adı arttıkça nokta sayısı doğal olarak artar). "
-            "Bununla birlikte hiçbir değişken çifti 0.85 üzeri tam çoklu doğrusallık (multicollinearity) göstermediğinden, "
-            "tüm öznitelikler bilgi kaybı yaşanmaması için korunmuştur."
+            f"En güçlü ilişki **`{pairs[0][0]}`** ile **`{pairs[0][1]}`** arasında (r = {pairs[0][2]:.2f}), "
+            f"ikincisi **`{pairs[1][0]}`** ile **`{pairs[1][1]}`** arasında (r = {pairs[1][2]:.2f}). "
+            "Hiçbir çiftte |r| 0.85'i geçmediği için değişken çıkarılmadı: "
+            f"analiz öncesi {len(SELECTED_FEATURES)}, sonrası {len(SELECTED_FEATURES)} özellik."
         )
+        st.dataframe(pd.DataFrame(pairs[:5], columns=["Değişken 1", "Değişken 2", "r"]).round(2), hide_index=True)
 
     st.divider()
 
     # --- TEKNİK 3: ÖLÇEK KONTROLÜ (SCALE CHECK) VE STANDARDİZASYON ---
     st.subheader("3. Ölçek Kontrolü (Scale Check) ve Standardizasyon (Before / After)")
     st.write(
-        "**Ölçek Kararı ve Gerekçesi:** Değişkenlerin değer aralıkları incelendiğinde `nb_hyperlinks` (0–4659) ve "
-        "`length_url` (12–1641) ile `nb_at` (0–4) veya `https_token` (0–1) arasında çok büyük ölçek farkları olduğu görülmektedir. "
-        "Her ne kadar Tab 5'te kullanacağımız **Random Forest** algoritması karar ağaçlarına dayandığı için ölçek farklarından "
-        "etkilenmese de, veri sızıntısını (data leakage) önleyen `Pipeline` yapısını standartlaştırmak ve ileride mesafe tabanlı "
-        "modellerle (örneğin kNN) adil kıyaslama yapabilmek için `StandardScaler` (Z-score standardizasyonu) uygulanmıştır."
+        "**Ölçek Kararı ve Gerekçesi:** `nb_hyperlinks` ve `length_url` binlerle ifade edilen değerlere ulaşırken "
+        "`nb_at` ve `https_token` çok dar aralıkta. Buna rağmen Tab 5'teki **Random Forest** için ölçekleme "
+        "**gerekli değildir**, çünkü karar ağaçları her değişkeni kendi eşik değerine göre böler. "
+        "`StandardScaler` aşağıda tekniği göstermek için uygulanmış ve isteğe bağlı bir adım olarak Pipeline'da tutulmuştur; "
+        "modelin başarısı bu adıma bağlı değildir."
     )
 
     col_ba1, col_ba2 = st.columns(2)
     with col_ba1:
         st.markdown("**İşlem Öncesi (Ham Eğitim Verisi - `X_train` Özeti)**")
-        st.dataframe(X_train.describe().T[["mean", "std", "min", "max"]].round(2), use_container_width=True)
+        st.dataframe(X_train.describe().T[["mean", "std", "min", "max"]].round(2), width="stretch")
     with col_ba2:
         st.markdown("**İşlem Sonrası (`StandardScaler` Uygulanmış `X_train` Özeti)**")
         scaler_demo = StandardScaler()
         X_train_scaled_demo = pd.DataFrame(scaler_demo.fit_transform(X_train), columns=SELECTED_FEATURES)
-        st.dataframe(X_train_scaled_demo.describe().T[["mean", "std", "min", "max"]].round(2), use_container_width=True)
+        st.dataframe(X_train_scaled_demo.describe().T[["mean", "std", "min", "max"]].round(2), width="stretch")
 
     st.info(
-        "**Veri Sızıntısı (Data Leakage) Önlemi:** Yukarıdaki `StandardScaler` yalnızca eğitim verisi (`X_train`) "
-        "üzerinde `fit` edilerek ortalama ($\mu=0$) ve standart sapma ($\sigma=1$) değerlerine dönüştürülmüştür."
+        "**Veri Sızıntısı (Data Leakage) Önlemi:** `StandardScaler` yalnızca eğitim verisi (`X_train`) üzerinde "
+        "`fit` edilmiştir. Dönüşüm sonrası her sütunun ortalaması 0, standart sapması 1'dir. "
+        "Test verisi ve kullanıcı girdisi aynı değerlerle dönüştürülür."
     )
 
 # ==============================================================================
@@ -312,7 +351,9 @@ with tab4:
     st.header("4. Öznitelik Önemi ve Seçimi (Feature Importance)")
     st.write(
         "Hangi değişkenlerin oltalama tespitinde en belirleyici rolü oynadığını görmek için **yalnızca eğitim seti (`X_train`)** "
-        "üzerinde eğitilen **Random Forest Feature Importance** yöntemi uygulanmıştır."
+        "üzerinde eğitilen **Random Forest Feature Importance** yöntemi uygulanmıştır. "
+        "**Neden bu yöntem?** Doğrusal olmayan ilişkileri yakalayabilir, ölçeklemeden etkilenmez ve "
+        "Tab 5'te kullanılan modelin kendisinden elde edilir."
     )
 
     col_fi1, col_fi2 = st.columns([1, 1.4])
@@ -320,26 +361,30 @@ with tab4:
         st.subheader("Öznitelik Önem Sıralaması (Tablo)")
         imp_display = imp_df.copy()
         imp_display["Önem Yüzdesi (%)"] = (imp_display["Importance"] * 100).round(2)
-        st.dataframe(imp_display, use_container_width=True)
+        st.dataframe(imp_display, width="stretch")
 
     with col_fi2:
         st.subheader("Öznitelik Önem Grafiği (Bar Chart)")
         fig_fi, ax_fi = plt.subplots(figsize=(7, 4.5))
-        sns.barplot(data=imp_df, x="Importance", y="Feature", palette="viridis", ax=ax_fi)
+        sns.barplot(data=imp_df, x="Importance", y="Feature", hue="Feature", palette="viridis", legend=False, ax=ax_fi)
         ax_fi.set_title("Random Forest Öznitelik Önem Skorları (Eğitim Seti)")
         ax_fi.set_xlabel("Önem Skoru (Gini Importance)")
         ax_fi.set_ylabel("Değişken")
         st.pyplot(fig_fi)
+        plt.close(fig_fi)
 
     st.subheader("Sıralama Yorumu")
+    train_med = X_train.groupby(y_train).median()
+    top = ", ".join(f"**`{row.Feature}`** (%{row.Importance * 100:.1f})" for row in imp_df.head(3).itertuples())
+    least = ", ".join(f"`{f}`" for f in imp_df["Feature"].tail(3))
     st.write(
-        f"Eğitim seti sonuçlarına göre sınıflandırma kararına en yüksek katkıyı sağlayan değişkenler sırasıyla "
-        f"**`{imp_df.iloc[0]['Feature']}`** (%{imp_df.iloc[0]['Importance']*100:.1f}), "
-        f"**`{imp_df.iloc[1]['Feature']}`** (%{imp_df.iloc[1]['Importance']*100:.1f}) ve "
-        f"**`{imp_df.iloc[2]['Feature']}`** (%{imp_df.iloc[2]['Importance']*100:.1f}) olmuştur. "
-        "Bu bulgu Tab 2'deki grafiklerle tamamen örtüşmektedir: gerçek siteler yüksek PageRank değerine ve zengin "
-        "sayfa içi bağlantı (`nb_hyperlinks`) yapısına sahipken, yeni açılan sahte oltalama siteleri 0 PageRank değerine "
-        "ve olağan dışı URL uzunluklarına sahiptir. Öte yandan `nb_at` gibi nadir görülen karakterlerin tek başına katkısı daha düşüktür."
+        f"En önemli üç değişken: {top}. En az katkı yapanlar: {least}. "
+        f"Eğitim setinde `page_rank` medyanı güvenli sitelerde {train_med.loc['legitimate', 'page_rank']:g}, "
+        f"oltalama sitelerinde {train_med.loc['phishing', 'page_rank']:g}; `nb_hyperlinks` medyanı ise sırasıyla "
+        f"{train_med.loc['legitimate', 'nb_hyperlinks']:g} ve {train_med.loc['phishing', 'nb_hyperlinks']:g}. "
+        "Bu, Tab 2'deki kutu grafiği ve histogramla uyumlu ve mantıklı: popüler ve zengin içerikli sayfaların "
+        "sahte olma ihtimali daha düşük görünüyor. `nb_at` verinin çok küçük bir kısmında sıfırdan farklı olduğu için "
+        "genel önemi düşük."
     )
 
 # ==============================================================================
@@ -386,6 +431,7 @@ model.fit(X_train, y_train)""",
         ax_cm.set_xlabel("Tahmin Edilen Sınıf")
         ax_cm.set_ylabel("Gerçek Sınıf")
         st.pyplot(fig_cm)
+        plt.close(fig_cm)
 
 # ==============================================================================
 # TAB 6: MAKE A PREDICTION
@@ -401,17 +447,24 @@ with tab6:
     )
 
     if st.button("URL Özelliklerini Otomatik Doldur"):
-        parsed = urlparse(sample_url if "://" in sample_url else "http://" + sample_url)
-        hostname = parsed.netloc
-        st.session_state["in_length_url"] = len(sample_url)
-        st.session_state["in_length_hostname"] = len(hostname)
-        st.session_state["in_nb_dots"] = sample_url.count(".")
-        st.session_state["in_nb_hyphens"] = sample_url.count("-")
-        st.session_state["in_nb_at"] = sample_url.count("@")
-        st.session_state["in_nb_qm"] = sample_url.count("?")
-        st.session_state["in_nb_subdomains"] = max(0, hostname.count(".") - 1)
-        st.session_state["in_https_token"] = 1 if "https" in hostname.lower() else 0
-        st.success("URL metninden yapısal özellikler hesaplanarak aşağıdaki kutulara aktarıldı!")
+        url = sample_url.strip()
+        try:
+            hostname = urlparse(url if "://" in url else "http://" + url).netloc
+        except ValueError:
+            st.error("Geçersiz URL. Lütfen adresi kontrol edin.")
+        else:
+            # Değerler giriş kutularının sınırları içinde tutulur
+            st.session_state["in_length_url"] = min(max(len(url), 5), 2000)
+            st.session_state["in_length_hostname"] = min(max(len(hostname), 3), 500)
+            st.session_state["in_nb_dots"] = min(url.count("."), 20)
+            st.session_state["in_nb_hyphens"] = min(url.count("-"), 20)
+            st.session_state["in_nb_at"] = min(url.count("@"), 5)
+            st.session_state["in_nb_qm"] = min(url.count("?"), 10)
+            # Veri setindeki tanım: nokta sayısı, 1-3 arasına sınırlanmış
+            st.session_state["in_nb_subdomains"] = min(max(url.count("."), 1), 3)
+            # Veri setindeki tanım: https:// ile başlıyorsa 0, başlamıyorsa 1
+            st.session_state["in_https_token"] = 0 if url.lower().startswith("https://") else 1
+            st.success("URL özellikleri aktarıldı. Bağlantı sayısı ve PageRank'i elle girin.")
 
     st.divider()
 
@@ -426,12 +479,12 @@ with tab6:
 
         with p_col2:
             in_nb_qm = st.slider("Soru İşareti (?) Sayısı (`nb_qm`)", 0, 10, st.session_state.get("in_nb_qm", 1))
-            in_nb_subdomains = st.slider("Alt Alan Adı Sayısı (`nb_subdomains`)", 0, 10, st.session_state.get("in_nb_subdomains", 1))
-            in_https_token = st.selectbox("Alan Adında Sahte 'https' Kelimesi (`https_token`)", [0, 1], index=st.session_state.get("in_https_token", 0))
-            in_nb_hyperlinks = st.number_input("Sayfadaki Bağlantı Sayısı (`nb_hyperlinks`)", min_value=0, max_value=5000, value=5)
-            in_page_rank = st.slider("Google PageRank Skoru (`page_rank`)", 0, 10, 0)
+            in_nb_subdomains = st.slider("Alt Alan Adı Göstergesi (`nb_subdomains`)", 1, 3, st.session_state.get("in_nb_subdomains", 1))
+            in_https_token = st.selectbox("`https_token` (0: https:// ile başlıyor, 1: başlamıyor)", [0, 1], index=st.session_state.get("in_https_token", 1))
+            in_nb_hyperlinks = st.number_input("Sayfadaki Bağlantı Sayısı (`nb_hyperlinks`)", min_value=0, max_value=5000, value=34)
+            in_page_rank = st.slider("PageRank Skoru (`page_rank`)", 0, 10, 3)
 
-        submitted = st.form_submit_button("🔍 Siteyi Analiz Et (Tahmin Yap)", use_container_width=True)
+        submitted = st.form_submit_button("🔍 Siteyi Analiz Et (Tahmin Yap)", width="stretch")
 
     if submitted:
         input_df = pd.DataFrame([{

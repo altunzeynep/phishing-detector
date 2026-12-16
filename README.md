@@ -1,9 +1,9 @@
-# Oltalama (Phishing) Web Sitesi Tespit Uygulaması
+﻿# Oltalama (Phishing) Web Sitesi Tespit Uygulaması
 
 **Ad Soyad:** zeynep altun
 **Öğrenci Numarası:** 0515230016
 
-**Canlı Uygulama:** APP_LINKI
+**Canlı Uygulama:** https://zeynep-phishing-detector.streamlit.app/
 
 ## Problem
 Oltalama siteleri, güvenilir hizmetleri taklit ederek kullanıcı
@@ -16,7 +16,7 @@ sayfa özelliklerine göre `legitimate` (güvenli) veya `phishing`
 - **Hazırlayanlar:** Abdelhakim Hannousse ve Salima Yahiouche
 - **Kaynak:** https://data.mendeley.com/datasets/c2gw7fy2j4/3
 - **Kaggle kopyası:** https://www.kaggle.com/datasets/shashwatwork/web-page-phishing-detection-dataset
-- **Lisans:** LISANS
+- **Lisans:** CC BY 4.0
 - **Boyut:** 11.430 satır, 89 sütun, dengeli sınıflar
 - **Kullanılan:** 10 tahmin edici değişken, hedef değişken `status`
 
@@ -41,4 +41,5 @@ streamlit run app.py
 Claude (Anthropic) aracını projemi incelemek, app.py dosyasını
 düzenlemek (URL'den özellik çıkarma, hatalı girdi kontrolü, grafik ve
 sonuç yorumları) ve bu README'nin taslağını hazırlamak için kullandım.
-Çıktıyı şu şekilde kontrol ettim: KONTROLUNU_YAZ.
+Çıktıyı şu şekilde kontrol ettim: Uygulamayı yerelde çalıştırarak tahmin arayüzünü ve model sonuçlarını test ettim. Ayrıca ChatGPT ile veri setini, model performansını ve teslim şartlarını kontrol ettim.
+
